@@ -1,0 +1,760 @@
+﻿<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>每日原料庫存管理</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --bg: #f6f7f9;
+      --surface: #ffffff;
+      --text: #1d232a;
+      --muted: #65717f;
+      --line: #d8dee6;
+      --primary: #176b5d;
+      --primary-dark: #0f4d43;
+      --danger: #b42318;
+      --success: #0f6b3c;
+      --field: #fbfcfd;
+      --warning-bg: #fff7e6;
+    }
+
+    * { box-sizing: border-box; }
+
+    html,
+    body {
+      width: 100%;
+      max-width: 100%;
+      overflow-x: hidden;
+    }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      font-size: 16px;
+      line-height: 1.5;
+    }
+
+    .app {
+      width: 100%;
+      max-width: 600px;
+      min-height: 100vh;
+      margin: 0 auto;
+      padding: 16px 16px 92px;
+    }
+
+    header { padding: 8px 2px 14px; }
+
+    h1 {
+      margin: 0;
+      font-size: 24px;
+      line-height: 1.2;
+      letter-spacing: 0;
+    }
+
+    .tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin: 10px 0 16px;
+    }
+
+    .tab-button,
+    .submit-button,
+    .secondary-button {
+      min-height: 48px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: var(--surface);
+      color: var(--text);
+      font: inherit;
+      font-weight: 700;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+
+    .tab-button.active {
+      border-color: var(--primary);
+      background: var(--primary);
+      color: #ffffff;
+    }
+
+    .panel { display: none; }
+    .panel.active { display: block; }
+
+    form,
+    .overview {
+      display: grid;
+      gap: 14px;
+    }
+
+    .batch-fields,
+    .material-card,
+    .stock-item {
+      display: grid;
+      gap: 12px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: var(--surface);
+      padding: 12px;
+    }
+
+    .field {
+      display: grid;
+      gap: 7px;
+    }
+
+    label { font-weight: 700; }
+
+    input,
+    textarea,
+    button {
+      width: 100%;
+      max-width: 100%;
+      min-width: 0;
+      box-sizing: border-box;
+    }
+
+    input,
+    textarea {
+      min-height: 50px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: var(--field);
+      color: var(--text);
+      padding: 11px 12px;
+      font: inherit;
+      letter-spacing: 0;
+    }
+
+    input[type="date"] {
+      width: 100%;
+      max-width: 100%;
+      min-width: 0;
+      display: block;
+      box-sizing: border-box;
+      -webkit-appearance: none;
+      appearance: none;
+    }
+
+    textarea {
+      min-height: 88px;
+      resize: vertical;
+    }
+
+    input:focus,
+    textarea:focus,
+    button:focus {
+      outline: 3px solid rgba(23, 107, 93, 0.2);
+      outline-offset: 1px;
+    }
+
+    .material-cards,
+    .stock-list {
+      display: grid;
+      gap: 10px;
+    }
+
+    .card-head,
+    .stock-top {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .material-name {
+      font-size: 18px;
+      font-weight: 900;
+      overflow-wrap: anywhere;
+    }
+
+    .stock-value {
+      flex: 0 0 auto;
+      font-size: 18px;
+      font-weight: 900;
+    }
+
+    .stock-pill {
+      flex: 0 0 auto;
+      border-radius: 999px;
+      background: #eef4f2;
+      padding: 5px 9px;
+      color: var(--primary-dark);
+      font-weight: 800;
+      white-space: nowrap;
+    }
+
+    .card-grid {
+      display: grid;
+      gap: 10px;
+    }
+
+    .readonly-box {
+      min-height: 50px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: var(--surface);
+      padding: 12px;
+      font-weight: 800;
+    }
+
+    .closing-box { background: #f2f7f6; }
+
+    .first-record {
+      border-color: #e6b450;
+      background: var(--warning-bg);
+    }
+
+    .hint,
+    .stock-meta {
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    .hidden { display: none; }
+
+    .submit-bar {
+      position: fixed;
+      right: 0;
+      bottom: 0;
+      left: 0;
+      z-index: 20;
+      border-top: 1px solid var(--line);
+      background: rgba(246, 247, 249, 0.96);
+      padding: 10px 16px;
+      backdrop-filter: blur(8px);
+    }
+
+    .submit-bar-inner {
+      display: grid;
+      gap: 8px;
+      max-width: 600px;
+      margin: 0 auto;
+    }
+
+    .bottom-message {
+      display: none;
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-weight: 700;
+    }
+
+    .bottom-message.show {
+      display: block;
+    }
+
+    .bottom-message.success {
+      border: 1px solid rgba(15, 107, 60, 0.28);
+      background: #eaf7ef;
+      color: var(--success);
+    }
+
+    .bottom-message.error {
+      border: 1px solid rgba(180, 35, 24, 0.28);
+      background: #fdeceb;
+      color: var(--danger);
+    }
+
+    .submit-button {
+      width: 100%;
+      border: 0;
+      background: var(--primary);
+      color: #ffffff;
+    }
+
+    .submit-button:disabled {
+      background: #8aa6a0;
+      cursor: wait;
+    }
+
+    .secondary-button { background: var(--surface); }
+
+    .message {
+      display: none;
+      border-radius: 8px;
+      padding: 12px;
+      font-weight: 700;
+    }
+
+    .message.show { display: block; }
+
+    .message.success {
+      border: 1px solid rgba(15, 107, 60, 0.28);
+      background: #eaf7ef;
+      color: var(--success);
+    }
+
+    .message.error {
+      border: 1px solid rgba(180, 35, 24, 0.28);
+      background: #fdeceb;
+      color: var(--danger);
+    }
+
+    .stock-item { gap: 6px; }
+
+    .stock-meta {
+      display: grid;
+      gap: 3px;
+    }
+
+    .loading {
+      padding: 16px 0;
+      color: var(--muted);
+      text-align: center;
+    }
+
+    @media (min-width: 520px) {
+      .card-grid { grid-template-columns: 1fr 1fr; }
+      .initial-field,
+      .closing-field { grid-column: 1 / -1; }
+    }
+
+    @media (max-width: 360px) {
+      .app { padding: 12px 12px 92px; }
+      h1 { font-size: 22px; }
+      .tab-button { font-size: 15px; }
+      .stock-pill { font-size: 14px; }
+    }
+
+    @media (max-width: 480px) {
+      .app {
+        padding-left: 12px;
+        padding-right: 12px;
+      }
+
+      .batch-fields,
+      .material-card,
+      .stock-item {
+        padding: 10px;
+        max-width: 100%;
+        overflow: hidden;
+      }
+
+      input,
+      textarea {
+        padding-left: 10px;
+        padding-right: 10px;
+      }
+
+      input[type="date"] {
+        padding-right: 8px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <header>
+      <h1>每日原料庫存管理</h1>
+    </header>
+
+    <nav class="tabs" aria-label="頁面切換">
+      <button class="tab-button active" type="button" data-tab="entryPanel">新增庫存紀錄</button>
+      <button class="tab-button" type="button" data-tab="overviewPanel">目前庫存總覽</button>
+    </nav>
+
+    <section id="entryPanel" class="panel active">
+      <form id="inventoryForm">
+        <div id="formMessage" class="message" role="status"></div>
+
+        <div class="batch-fields">
+          <div class="field">
+            <label for="date">日期</label>
+            <input id="date" name="date" type="date">
+          </div>
+
+          <div class="field">
+            <label for="person">填寫人</label>
+            <input id="person" name="person" type="text" autocomplete="name">
+          </div>
+
+          <div class="field">
+            <label for="note">備註</label>
+            <textarea id="note" name="note" rows="3"></textarea>
+          </div>
+        </div>
+
+        <div id="materialCards" class="material-cards">
+          <div class="loading">讀取中</div>
+        </div>
+
+        <div class="submit-bar">
+          <div class="submit-bar-inner">
+            <div id="bottomMessage" class="bottom-message" role="status"></div>
+            <button id="submitButton" class="submit-button" type="button">送出全部</button>
+          </div>
+        </div>
+      </form>
+    </section>
+
+    <section id="overviewPanel" class="panel">
+      <div class="overview">
+        <button id="refreshButton" class="secondary-button" type="button">重新整理</button>
+        <div id="overviewMessage" class="message" role="status"></div>
+        <div id="stockList" class="stock-list">
+          <div class="loading">讀取中</div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const state = {
+      materials: [],
+      inventory: {},
+      today: '',
+      submitting: false,
+    };
+
+    const elements = {
+      date: document.getElementById('date'),
+      person: document.getElementById('person'),
+      note: document.getElementById('note'),
+      form: document.getElementById('inventoryForm'),
+      formMessage: document.getElementById('formMessage'),
+      bottomMessage: document.getElementById('bottomMessage'),
+      submitButton: document.getElementById('submitButton'),
+      refreshButton: document.getElementById('refreshButton'),
+      overviewMessage: document.getElementById('overviewMessage'),
+      materialCards: document.getElementById('materialCards'),
+      stockList: document.getElementById('stockList'),
+    };
+
+    document.querySelectorAll('.tab-button').forEach((button) => {
+      button.addEventListener('click', () => switchTab(button.dataset.tab));
+    });
+
+    elements.submitButton.addEventListener('click', handleSubmit);
+    elements.refreshButton.addEventListener('click', loadData);
+
+    loadData();
+
+    function switchTab(panelId) {
+      document.querySelectorAll('.tab-button').forEach((button) => {
+        button.classList.toggle('active', button.dataset.tab === panelId);
+      });
+      document.querySelectorAll('.panel').forEach((panel) => {
+        panel.classList.toggle('active', panel.id === panelId);
+      });
+    }
+
+    function loadData() {
+      setMessage(elements.overviewMessage, '', '');
+      callServer('getInitialData')
+        .then((data) => {
+          state.materials = data.materials || [];
+          state.inventory = data.inventory || {};
+          state.today = data.today || '';
+          elements.date.max = state.today;
+          if (!elements.date.value) {
+            elements.date.value = state.today;
+          }
+          renderMaterialCards();
+          renderOverview();
+        })
+        .catch((error) => {
+          const message = '資料讀取失敗，請重新整理或確認 Web App 部署狀態';
+          elements.materialCards.innerHTML = `<div class="message show error">${message}</div>`;
+          showFormMessage(message, 'error');
+          setMessage(elements.overviewMessage, message, 'error');
+        });
+    }
+
+    function renderMaterialCards() {
+      elements.materialCards.innerHTML = '';
+
+      state.materials.forEach((materialName) => {
+        const item = state.inventory[materialName] || {};
+        const hasStock = item.currentStockKg !== null && item.currentStockKg !== undefined && item.currentStockKg !== '';
+        const card = document.createElement('article');
+        card.className = 'material-card';
+        card.dataset.materialName = materialName;
+        card.innerHTML = `
+          <div class="card-head">
+            <div class="material-name"></div>
+            <div class="stock-pill"></div>
+          </div>
+          <div class="card-grid">
+            <div class="field initial-field">
+              <label>初始庫存kg</label>
+              <input class="initial-input" type="number" min="0" step="0.001" inputmode="decimal">
+              <div class="hint">此原料第一次建立時必填。</div>
+            </div>
+            <div class="field">
+              <label>今日使用量kg</label>
+              <input class="used-input" type="number" min="0" step="0.001" inputmode="decimal" value="0">
+            </div>
+            <div class="field">
+              <label>今日進料kg</label>
+              <input class="inbound-input" type="number" min="0" step="0.001" inputmode="decimal" value="0">
+            </div>
+            <div class="field closing-field">
+              <label>收工庫存kg</label>
+              <div class="readonly-box closing-box">請輸入數量</div>
+            </div>
+          </div>
+        `;
+
+        card.querySelector('.material-name').textContent = materialName;
+        card.querySelector('.stock-pill').textContent = hasStock ? `目前 ${formatKg(item.currentStockKg)} kg` : '尚未建立';
+
+        const initialField = card.querySelector('.initial-field');
+        const initialInput = card.querySelector('.initial-input');
+        if (hasStock) {
+          initialField.classList.add('hidden');
+        } else {
+          card.classList.add('first-record');
+        }
+
+        card.querySelectorAll('input').forEach((input) => {
+          input.addEventListener('input', () => calculateCardClosing(card));
+        });
+
+        elements.materialCards.appendChild(card);
+        calculateCardClosing(card);
+      });
+    }
+
+    function calculateCardClosing(card) {
+      const materialName = card.dataset.materialName;
+      const item = state.inventory[materialName] || {};
+      const hasStock = item.currentStockKg !== null && item.currentStockKg !== undefined && item.currentStockKg !== '';
+      const opening = hasStock ? Number(item.currentStockKg) : readNumber(card.querySelector('.initial-input').value);
+      const used = readNumber(card.querySelector('.used-input').value);
+      const inboundValue = card.querySelector('.inbound-input').value;
+      const inbound = inboundValue === '' ? 0 : readNumber(inboundValue);
+      const closingBox = card.querySelector('.closing-box');
+
+      if (opening === null || used === null || inbound === null) {
+        closingBox.textContent = '請輸入數量';
+        closingBox.style.color = '';
+        return null;
+      }
+
+      const closing = roundNumber(opening + inbound - used);
+      closingBox.textContent = `${formatKg(closing)} kg`;
+      closingBox.style.color = closing < 0 ? 'var(--danger)' : '';
+      return closing;
+    }
+
+    function handleSubmit() {
+      if (state.submitting) {
+        return;
+      }
+
+      setButtonState('檢查中', true);
+      showFormMessage('', '');
+
+      const validation = validateBatchBeforeSubmit();
+      if (validation.message) {
+        showFormMessage(validation.message, 'error');
+        setButtonState('送出全部', false);
+        scrollToProblem(validation.element);
+        return;
+      }
+
+      const payload = {
+        date: elements.date.value,
+        person: elements.person.value,
+        note: elements.note.value,
+        items: collectItems(),
+      };
+
+      state.submitting = true;
+      setButtonState('送出中', true);
+
+      callServer('submitBatchInventoryRecords', payload)
+        .then((result) => {
+          state.inventory = result.inventory || state.inventory;
+          showFormMessage(result.message || '今日原料庫存已全部送出成功', 'success');
+          renderMaterialCards();
+          renderOverview();
+          state.submitting = false;
+          setButtonState('送出全部', false);
+          scrollToProblem(elements.formMessage);
+        })
+        .catch((error) => {
+          showFormMessage(getErrorMessage(error), 'error');
+          state.submitting = false;
+          setButtonState('送出全部', false);
+          scrollToProblem(elements.formMessage);
+        });
+    }
+
+    function validateBatchBeforeSubmit() {
+      if (!elements.date.value) {
+        return {
+          message: '請選擇日期。',
+          element: elements.date,
+        };
+      }
+
+      if (state.today && elements.date.value > state.today) {
+        return {
+          message: '日期不可晚於今天',
+          element: elements.date,
+        };
+      }
+
+      if (!elements.person.value.trim()) {
+        return {
+          message: '請輸入填寫人。',
+          element: elements.person,
+        };
+      }
+
+      const cards = [...elements.materialCards.querySelectorAll('.material-card')];
+      for (const card of cards) {
+        const materialName = card.dataset.materialName;
+        const item = state.inventory[materialName] || {};
+        const hasStock = item.currentStockKg !== null && item.currentStockKg !== undefined && item.currentStockKg !== '';
+        const initialInput = card.querySelector('.initial-input');
+        const usedInput = card.querySelector('.used-input');
+        const inboundInput = card.querySelector('.inbound-input');
+        const closing = calculateCardClosing(card);
+
+        if (!hasStock && initialInput.value === '') {
+          return {
+            message: `${materialName} 尚未建立庫存，請輸入初始庫存。`,
+            element: card,
+          };
+        }
+
+        if (hasNegativeValue(initialInput) || hasNegativeValue(usedInput) || hasNegativeValue(inboundInput)) {
+          return {
+            message: `${materialName} 的數值不可為負數。`,
+            element: card,
+          };
+        }
+
+        if (closing !== null && closing < 0) {
+          return {
+            message: `${materialName} 庫存不足，使用量不可大於目前庫存加今日進料。`,
+            element: card,
+          };
+        }
+      }
+
+      return {
+        message: '',
+        element: null,
+      };
+    }
+
+    function collectItems() {
+      return [...elements.materialCards.querySelectorAll('.material-card')].map((card) => ({
+        materialName: card.dataset.materialName,
+        initialStockKg: card.querySelector('.initial-input').value,
+        usedKg: card.querySelector('.used-input').value,
+        inboundKg: card.querySelector('.inbound-input').value,
+      }));
+    }
+
+    function renderOverview() {
+      elements.stockList.innerHTML = '';
+
+      state.materials.forEach((materialName) => {
+        const item = state.inventory[materialName] || {};
+        const hasStock = item.currentStockKg !== null && item.currentStockKg !== undefined && item.currentStockKg !== '';
+        const article = document.createElement('article');
+        article.className = 'stock-item';
+        article.innerHTML = `
+          <div class="stock-top">
+            <div class="material-name"></div>
+            <div class="stock-value"></div>
+          </div>
+          <div class="stock-meta">
+            <div class="last-date"></div>
+            <div class="last-person"></div>
+          </div>
+        `;
+        article.querySelector('.material-name').textContent = materialName;
+        article.querySelector('.stock-value').textContent = hasStock ? `${formatKg(item.currentStockKg)} kg` : '尚未建立';
+        article.querySelector('.last-date').textContent = `最後更新日期：${item.lastDate || '-'}`;
+        article.querySelector('.last-person').textContent = `最後填寫人：${item.lastPerson || '-'}`;
+        elements.stockList.appendChild(article);
+      });
+    }
+
+    function callServer(functionName, payload) {
+      return new Promise((resolve, reject) => {
+        if (!window.google || !google.script || !google.script.run) {
+          reject(new Error('請部署為 Google Apps Script Web App 後開啟。'));
+          return;
+        }
+
+        const runner = google.script.run
+          .withSuccessHandler(resolve)
+          .withFailureHandler(reject);
+
+        if (payload === undefined) {
+          runner[functionName]();
+        } else {
+          runner[functionName](payload);
+        }
+      });
+    }
+
+    function setMessage(element, text, type) {
+      element.textContent = text;
+      element.className = 'message';
+      if (text) {
+        element.classList.add('show', type);
+      }
+    }
+
+    function showFormMessage(text, type) {
+      setMessage(elements.formMessage, text, type);
+      elements.bottomMessage.textContent = text;
+      elements.bottomMessage.className = 'bottom-message';
+      if (text) {
+        elements.bottomMessage.classList.add('show', type);
+      }
+    }
+
+    function setButtonState(text, disabled) {
+      elements.submitButton.textContent = text;
+      elements.submitButton.disabled = disabled;
+    }
+
+    function scrollToProblem(element) {
+      const target = element || elements.formMessage;
+      target.scrollIntoView({
+        behavior: 'smooth',
+        block: 'center',
+      });
+    }
+
+    function readNumber(value) {
+      if (value === '' || value === null || value === undefined) {
+        return null;
+      }
+      const numberValue = Number(value);
+      return Number.isFinite(numberValue) ? numberValue : null;
+    }
+
+    function hasNegativeValue(input) {
+      return input.value !== '' && Number(input.value) < 0;
+    }
+
+    function roundNumber(value) {
+      return Math.round((Number(value) + Number.EPSILON) * 1000) / 1000;
+    }
+
+    function formatKg(value) {
+      return Number(value).toLocaleString('zh-TW', {
+        minimumFractionDigits: 0,
+        maximumFractionDigits: 3,
+      });
+    }
+
+    function getErrorMessage(error) {
+      return error && error.message ? error.message : '發生錯誤，請稍後再試。';
+    }
+  </script>
+</body>
+</html>

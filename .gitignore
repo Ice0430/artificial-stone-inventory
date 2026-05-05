@@ -12,6 +12,7 @@ Desktop.ini
 # Office temporary files
 ~$*
 *.tmp
+*.gsheet
 
 # Local secrets and environment files
 .env
