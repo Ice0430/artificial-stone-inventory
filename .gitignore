@@ -1,0 +1,25 @@
+# System files
+Thumbs.db
+Desktop.ini
+.DS_Store
+
+# Editor files
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Office temporary files
+~$*
+*.tmp
+
+# Local secrets and environment files
+.env
+.env.*
+*.key
+*.pem
+
+# Generated caches
+__pycache__/
+.pytest_cache/
+.cache/
